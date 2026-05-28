@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuis Permainan Bola Basket</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f2fb;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    #app { width: 100%; max-width: 640px; }
+    .header { text-align: center; margin-bottom: 1.5rem; }
+    .header h1 { font-size: 24px; font-weight: 600; color: #26215C; }
+    .header p { font-size: 14px; color: #888; margin-top: 4px; }
+    .progress-wrap { background: #e0ddf5; border-radius: 99px; height: 8px; margin-bottom: 1.5rem; }
+    .progress-fill { height: 8px; border-radius: 99px; background: #534AB7; transition: width 0.4s ease; }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 2px 8px rgba(83,74,183,0.08);
+    }
+    .q-num { font-size: 12px; color: #888; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .q-text { font-size: 17px; color: #1a1a1a; font-weight: 600; line-height: 1.5; }
+    .options { display: flex; flex-direction: column; gap: 10px; margin-top: 1.25rem; }
+    .option-btn {
+      background: #f4f2fb;
+      border: 1.5px solid #e0ddf5;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      color: #26215C;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s;
+      font-family: inherit;
+    }
+    .option-btn:hover:not(:disabled) { background: #e8e4f9; border-color: #9d96e0; }
+    .option-btn.correct { background: #EAF3DE; border-color: #639922; color: #3B6D11; font-weight: 600; }
+    .option-btn.wrong { background: #FCEBEB; border-color: #E24B4A; color: #A32D2D; font-weight: 600; }
+    .option-btn:disabled { cursor: default; }
+    .feedback {
+      font-size: 14px;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: none;
+      line-height: 1.5;
+    }
+    .feedback.show { display: block; }
+    .feedback.correct { background: #EAF3DE; color: #3B6D11; border: 1px solid #b8d97a; }
+    .feedback.wrong { background: #FCEBEB; color: #A32D2D; border: 1px solid #f5b0b0; }
+    .nav-row { display: flex; justify-content: flex-end; margin-top: 1rem; }
+    .next-btn {
+      background: #534AB7;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: 600;
+      display: none;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .next-btn:hover { background: #3C3489; }
+    .score-card { text-align: center; padding: 2rem 1rem; }
+    .score-big { font-size: 56px; font-weight: 700; color: #534AB7; }
+    .score-pct { font-size: 18px; color: #888; margin-top: 4px; }
+    .stat-row { display: flex; gap: 12px; justify-content: center; margin-top: 1.5rem; }
+    .stat-box { background: #f4f2fb; border-radius: 10px; padding: 14px 24px; text-align: center; }
+    .stat-num { font-size: 28px; font-weight: 700; }
+    .stat-lbl { font-size: 12px; color: #888; margin-top: 2px; }
+    .score-msg { font-size: 15px; color: #555; margin-top: 1.25rem; line-height: 1.6; }
+    .restart-btn {
+      margin-top: 1.5rem;
+      background: #534AB7;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 40px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: 600;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .restart-btn:hover { background: #3C3489; }
+    @media (max-width: 480px) {
+      .score-big { font-size: 40px; }
+      .stat-box { padding: 10px 16px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>🏀 Kuis Permainan Bola Basket</h1>
+    <p>Pendidikan Jasmani, Olahraga, dan Kesehatan</p>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progress" style="width:0%"></div>
+  </div>
+  <div id="quiz-area"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Permainan bola basket dimainkan oleh berapa tim?",
+    opts: ["Satu tim", "Dua tim", "Tiga tim", "Empat tim"],
+    ans: 1,
+    exp: "Bola basket dimainkan oleh dua tim yang saling berhadapan."
+  },
+  {
+    q: "Setiap tim dalam permainan bola basket terdiri dari berapa orang pemain?",
+    opts: ["3 orang", "4 orang", "5 orang", "6 orang"],
+    ans: 2,
+    exp: "Setiap tim terdiri dari 5 orang pemain di lapangan."
+  },
+  {
+    q: "Apa tujuan utama permainan bola basket?",
+    opts: [
+      "Mengoper bola sebanyak mungkin",
+      "Memasukkan bola ke ring lawan dan mempertahankan ring sendiri",
+      "Menggiring bola melewati garis lawan",
+      "Mencetak poin sebanyak mungkin hanya dengan lemparan bebas"
+    ],
+    ans: 1,
+    exp: "Tujuan bola basket adalah memasukkan bola ke ring lawan dan mempertahankan ring sendiri dari serangan lawan."
+  },
+  {
+    q: "Teknik dasar bola basket yang berarti memindahkan bola ke rekan satu tim adalah...",
+    opts: ["Menggiring bola", "Menembak bola", "Mengoper bola", "Menangkap bola"],
+    ans: 2,
+    exp: "Mengoper bola (passing) adalah teknik memindahkan bola ke rekan satu tim."
+  },
+  {
+    q: "Teknik membawa bola sambil bergerak dalam bola basket disebut...",
+    opts: ["Shooting", "Passing", "Pivot", "Dribbling"],
+    ans: 3,
+    exp: "Menggiring bola (dribbling) adalah teknik membawa bola sambil bergerak."
+  },
+  {
+    q: "Teknik memasukkan bola ke dalam ring disebut...",
+    opts: ["Mengoper bola", "Menembak bola", "Menggiring bola", "Rebound"],
+    ans: 1,
+    exp: "Menembak bola (shooting) adalah teknik memasukkan bola ke dalam ring."
+  },
+  {
+    q: "Mengambil bola pantul setelah tembakan gagal masuk ke ring disebut...",
+    opts: ["Pivot", "Dribbling", "Rebound", "Passing"],
+    ans: 2,
+    exp: "Rebound adalah teknik mengambil bola pantul setelah tembakan gagal masuk ke ring."
+  },
+  {
+    q: "Gerakan memutar tubuh dengan satu kaki menjadi poros disebut...",
+    opts: ["Pivot", "Rebound", "Dribbling", "Lay-up"],
+    ans: 0,
+    exp: "Pivot adalah gerakan memutar tubuh dengan satu kaki menjadi poros."
+  },
+  {
+    q: "Berapa poin yang diperoleh dari lemparan bebas (free throw)?",
+    opts: ["1 poin", "2 poin", "3 poin", "4 poin"],
+    ans: 0,
+    exp: "Lemparan bebas (free throw) menghasilkan 1 poin."
+  },
+  {
+    q: "Tembakan dari dalam area tiga poin menghasilkan berapa poin?",
+    opts: ["1 poin", "2 poin", "3 poin", "4 poin"],
+    ans: 1,
+    exp: "Tembakan dari dalam area tiga poin menghasilkan 2 poin."
+  },
+  {
+    q: "Tembakan dari luar area tiga poin menghasilkan berapa poin?",
+    opts: ["1 poin", "2 poin", "3 poin", "4 poin"],
+    ans: 2,
+    exp: "Tembakan dari luar area tiga poin menghasilkan 3 poin."
+  },
+  {
+    q: "Manakah yang termasuk pelanggaran umum dalam bola basket?",
+    opts: [
+      "Menggiring bola dengan satu tangan",
+      "Membawa bola tanpa menggiring bola",
+      "Melakukan pivot",
+      "Mengoper bola ke rekan"
+    ],
+    ans: 1,
+    exp: "Membawa bola tanpa menggiring (traveling) adalah pelanggaran umum dalam bola basket."
+  },
+  {
+    q: "Berapa detik batas waktu tim untuk melakukan tembakan (shot clock)?",
+    opts: ["10 detik", "14 detik", "24 detik", "30 detik"],
+    ans: 2,
+    exp: "Tim harus melakukan tembakan dalam 24 detik, jika tidak maka terjadi pelanggaran shot clock."
+  },
+  {
+    q: "Berapa lama pemain dilarang berdiri di area terlarang lawan (3-second rule)?",
+    opts: ["2 detik", "3 detik", "5 detik", "8 detik"],
+    ans: 1,
+    exp: "Pemain tidak boleh berdiri lebih dari 3 detik di area terlarang lawan."
+  },
+  {
+    q: "Pelanggaran apa yang terjadi jika pemain berhenti menggiring lalu menggiring lagi?",
+    opts: ["Traveling", "Double dribble", "Foul", "Backcourt"],
+    ans: 1,
+    exp: "Double dribble terjadi ketika pemain berhenti menggiring lalu menggiring kembali."
+  },
+  {
+    q: "Strategi penyerangan yang melakukan serangan cepat sebelum lawan siap dikenal sebagai...",
+    opts: ["Man-to-man defense", "Fast break", "Zone defense", "Pick and roll"],
+    ans: 1,
+    exp: "Fast break adalah strategi serangan cepat sebelum lawan sempat mengatur pertahanan."
+  },
+  {
+    q: "Strategi pertahanan di mana setiap pemain menjaga satu lawan langsung disebut...",
+    opts: ["Zone defense", "Press defense", "Man-to-man defense", "Full court press"],
+    ans: 2,
+    exp: "Man-to-man defense adalah strategi di mana setiap pemain menjaga satu lawan langsung."
+  },
+  {
+    q: "Kontak fisik yang tidak sah seperti mendorong atau memukul lawan disebut...",
+    opts: ["Traveling", "Double dribble", "Foul", "Backcourt"],
+    ans: 2,
+    exp: "Foul adalah kontak fisik yang tidak sah, seperti mendorong atau memukul lawan."
+  },
+  {
+    q: "Selain melatih fisik dan teknik, permainan bola basket juga berfungsi melatih...",
+    opts: ["Kemampuan akademis", "Karakter", "Kemampuan bernyanyi", "Kecerdasan matematika"],
+    ans: 1,
+    exp: "Permainan bola basket tidak hanya melatih fisik dan teknik, tetapi juga melatih karakter."
+  },
+  {
+    q: "Dalam strategi pertahanan, menekan lawan sejak awal bertujuan untuk...",
+    opts: [
+      "Memperindah permainan",
+      "Membuat penonton terkesan",
+      "Menekan lawan dan mengambil inisiatif",
+      "Menghemat tenaga pemain"
+    ],
+    ans: 2,
+    exp: "Menekan lawan sejak awal (pressing) bertujuan untuk menekan permainan lawan dan mengambil inisiatif."
+  }
+];
+
+let current = 0, score = 0, answered = false;
+
+function render() {
+  const area = document.getElementById('quiz-area');
+  if (current >= questions.length) {
+    showScore(area);
+    return;
+  }
+
+  const pct = (current / questions.length) * 100;
+  document.getElementById('progress').style.width = pct + '%';
+
+  const q = questions[current];
+  area.innerHTML = `
+    <div class="card">
+      <div class="q-num">Pertanyaan ${current + 1} dari ${questions.length}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options" id="opts">
+        ${q.opts.map((o, i) => `<button class="option-btn" onclick="answer(${i})">${String.fromCharCode(65 + i)}. ${o}</button>`).join('')}
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="nav-row">
+      <button class="next-btn" id="next-btn" onclick="next()">
+        ${current < questions.length - 1 ? 'Pertanyaan Berikutnya →' : 'Lihat Hasil →'}
+      </button>
+    </div>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+  if (i === q.ans) {
+    score++;
+    btns[i].classList.add('correct');
+    fb.textContent = '✓ Benar! ' + q.exp;
+    fb.className = 'feedback show correct';
+  } else {
+    btns[i].classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+    fb.textContent = '✗ Kurang tepat. ' + q.exp;
+    fb.className = 'feedback show wrong';
+  }
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function next() {
+  current++;
+  render();
+}
+
+function showScore(area) {
+  document.getElementById('progress').style.width = '100%';
+  const pct = Math.round((score / questions.length) * 100);
+  const msg = pct >= 80
+    ? '🏆 Luar biasa! Kamu sangat menguasai materi bola basket!'
+    : pct >= 60
+    ? '👍 Bagus! Terus berlatih untuk hasil yang lebih baik.'
+    : '💪 Jangan menyerah! Pelajari kembali materinya ya.';
+
+  area.innerHTML = `
+    <div class="card score-card">
+      <div class="score-big">${score}/${questions.length}</div>
+      <div class="score-pct">Nilai: ${pct}%</div>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="stat-num" style="color:#3B6D11">${score}</div>
+          <div class="stat-lbl">Benar</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" style="color:#A32D2D">${questions.length - score}</div>
+          <div class="stat-lbl">Salah</div>
+        </div>
+      </div>
+      <div class="score-msg">${msg}</div>
+      <button class="restart-btn" onclick="restart()">🔄 Ulangi Kuis</button>
+    </div>
+  `;
+}
+
+function restart() {
+  current = 0;
+  score = 0;
+  answered = false;
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
